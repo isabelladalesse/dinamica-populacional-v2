@@ -1,50 +1,45 @@
 """
-Simulador numérico do modelo biomatemático:
-Aguapés (A) -> Girinos (G) -> Sapos adultos (S) -> Escorpiões (E)
+Este é um simulador numérico do modelo biomatemático que considera populações
+de aguapés (A), girinos (G), sapos adultos (S) e escorpiões (E).
 
-Nas duas páginas de simulação ("Simulações Numéricas" e "Aplicação em
-Várzea das Flores"), o usuário informa, para cada espécie: a densidade
+Ele possui duas páginas de simulação: "Simulações Numéricas" e "Aplicação em
+Várzea das Flores". Nelas, o usuário informa, para cada espécie: a densidade
 inicial A0/G0/S0/E0 (em indivíduos/m² ou como % de d_x), a densidade de
-referência d_x (Tabela 2 do artigo; inclui também d_alpha e d_theta) e a
-área de habitat r_x. Na página "Aplicação em Várzea das Flores" as áreas
-vêm fixadas com os valores reais da represa (Seção 4.1 do artigo) e não são
+referência d_x (inclui também d_alpha e d_theta) e a área de habitat r_x.
+Na página "Aplicação em Várzea das Flores" as áreas vêm fixadas com os
+valores da represa, conforme pesquisa bibliográfica, e não são
 editáveis; na página "Simulações Numéricas" elas são livres (por padrão,
 os mesmos valores de Várzea das Flores).
 
 Os valores absolutos usados no modelo (número de indivíduos) são
 k_x = d_x * r_x, alpha = d_alpha * r_a e theta = d_theta * r_e. As áreas
-ENTRAM na dinâmica: entre os parâmetros adimensionais, k = k_s/k_g depende
-de r_s e r_g, e beta = beta*k_s/n_a depende de r_s; os demais (n_g, n_e,
-mu_a, mu_s, delta, alpha, theta) não dependem das áreas. Por isso os valores
-da Tabela 3 do artigo correspondem ao caso r_x = 1 m².
+são importantes para aa dinâmica: entre os parâmetros adimensionais, k = k_s/k_g depende
+de r_s e r_g, e beta = beta*k_s/n_a depende de r_s.
 
 Internamente, em AMBAS as páginas, o sistema é sempre resolvido na forma
-ADIMENSIONAL (Seção 2.1 do artigo): a densidade inicial é convertida em
-fração adimensional (A0/d_x) antes de integrar, e o tempo é reescalado por
-n_a.
-
-Depois de integrado, cada página apresenta os resultados em DOIS layouts
-de 4 gráficos:
-  1. Forma adimensional — cada população em relação à própria capacidade
-     suporte (teto igual a 1), o que permite comparar visualmente a
-     dinâmica das quatro espécies na mesma escala, mesmo que suas
-     capacidades suporte reais difiram em várias ordens de grandeza.
-  2. Forma dimensional — a mesma trajetória multiplicada por k_x = d_x *
+ADIMENSIONAL (simplificada). Depois de integrado, cada página apresenta
+os resultados em DOIS layouts de 4 gráficos:
+  1. Forma adimensional: cada população em relação à própria capacidade
+     suporte, o que permite comparar visualmente a dinâmica das quatro
+     espécies na mesma escala, mesmo que suas capacidades suporte reais
+     difiram em várias ordens de grandeza.
+  2. Forma dimensional: a mesma trajetória multiplicada por k_x = d_x *
      r_x, mostrando a população absoluta (número de indivíduos) ao longo
-     do tempo, em vez de apenas o valor final.
+     do tempo.
 Os pontos de equilíbrio e o texto de interpretação também são expressos em
 número de indivíduos (fração adimensional × k_x).
 """
 
-import numpy as np
-import streamlit as st
-import matplotlib.pyplot as plt
-from scipy.integrate import solve_ivp
+import numpy as np #Faz contas com vetores e matrizes
+import streamlit as st #Responsável pela interface
+import matplotlib.pyplot as plt #Carrega os gráficos
+from scipy.integrate import solve_ivp #Resolve problemas de valor inicial
 
 st.set_page_config(page_title="Modelo Biomatemático - Simulação", layout="wide")
+#Define o título da página, em formato largo (wide)
 
 # --------------------------------------------------------------------------
-# 1. VALORES PADRÃO (Tabela 2 do enunciado) E METADADOS DOS PARÂMETROS
+# 1. VALORES PADRÃO E METADADOS DOS PARÂMETROS
 # --------------------------------------------------------------------------
 DEFAULTS = {
     "n_a": 18.07,      # 1/ano
