@@ -38,57 +38,44 @@ from scipy.integrate import solve_ivp #Resolve problemas de valor inicial
 st.set_page_config(page_title="Modelo Biomatemático - Simulação", layout="wide")
 #Define o título da página, em formato largo (wide)
 
-# --------------------------------------------------------------------------
-# 1. VALORES PADRÃO E METADADOS DOS PARÂMETROS
-# --------------------------------------------------------------------------
+# 1. VALORES PADRÃO E PARÂMETROS
+
 DEFAULTS = {
     "n_a": 18.07,      # 1/ano
     "n_g": 6.6e3,      # 1/ano
     "n_e": 21.5,       # 1/ano
-    "k_a": 14.0,       # aguapés/m²
-    "k_g": 144.0,      # girinos/m²
-    "k_s": 3.81e-4,    # sapos/m²
-    "k_e": 0.17,       # escorpiões/m²
-    "mu_a": 0.0,       # 1/ano (não fornecido na literatura -> padrão 0)
+    "k_a": 14.0,       # aguapés/m² (densidade)
+    "k_g": 144.0,      # girinos/m² (densidade)
+    "k_s": 3.81e-4,    # sapos/m² (densidade)
+    "k_e": 0.17,       # escorpiões/m² (densidade)
+    "mu_a": 0.0,       # 1/ano (taxa de retirada mecânica de aguapés -> inicialmente 0)
     "mu_s": 0.13,      # 1/ano
     "delta": 5.0e-3,   # 1/ano
-    "alpha": 5.0,      # aguapés/m²
+    "alpha": 5.0,      # aguapés/m² (densidade)
     "beta": 0.1,       # 1/(sapo·ano)
-    "theta": 3.4e-2,   # escorpiões/m² (d_theta: 20% de d_e, Tabela 2)
+    "theta": 3.4e-2,   # escorpiões/m² (densidade)
 }
 
-# --------------------------------------------------------------------------
-# 1b. ESTUDO DE CASO — REPRESA DE VÁRZEA DAS FLORES
-# --------------------------------------------------------------------------
-# No artigo, os parâmetros k_a, k_g, k_s, k_e, alpha e theta representam
-# valores absolutos, obtidos por k_x = d_x * r_x, sendo d_x a densidade de
-# referência (Tabela 2) e r_x a área de habitat da espécie correspondente.
-# Nesta página de aplicação, as áreas reais abaixo (r_x) entram NA
-# integração numérica: k_x = d_x * r_x, alpha = d_alpha * r_a e
-# theta = d_theta * r_e, exatamente como na página "Simulações Numéricas"
-# configurada com os valores de Várzea das Flores (Seção 4.2 do artigo).
-# As áreas não se cancelam em todas as razões adimensionais: k = k_s/k_g e
-# beta = beta*k_s/n_a dependem de r_s e r_g (os demais parâmetros
-# adimensionais independem das áreas). O resultado em número de indivíduos
-# é a trajetória adimensional multiplicada por k_x = d_x * r_x.
-AREA_ESPELHO_AGUA = 3.76e6      # espelho d'água total (habitat do aguapé)
+"""
+No estudo, os parâmetros k_a, k_g, k_s, k_e, alpha e theta representam
+valores absolutos, obtidos por k_x = d_x * r_x, sendo d_x a densidade de
+referência e r_x a área de habitat da espécie correspondente.
+Aqui, as áreas reais abaixo (r_x) entram depois:
+k_x = d_x * r_x, alpha = d_alpha * r_a e theta = d_theta * r_e. 
+O resultado em número de indivíduos é a trajetória adimensional 
+multiplicada por k_x = d_x * r_x. 
+"""
 
-# Perímetro estimado pelo Índice de Desenvolvimento de Margem (Shoreline
-# Development Index): D_s = P / (2*sqrt(pi*A))  =>  P = D_s * 2*sqrt(pi*A),
-# adotando-se D_s = 4 (típico de represas dendríticas) => P ≈ 27.500 m.
-D_S_ESTIMADO = 4.0
+AREA_ESPELHO_AGUA = 3.76e6 #Espelho d'água total (habitat do aguapé)
+D_S_ESTIMADO = 4.0 #Perímetro estimado pelo Índice de Desenvolvimento de Margem
+#D_s = P / (2*sqrt(pi*A))  =>  P = D_s * 2*sqrt(pi*A). Adotando D_s = 4 => P ≈ 27.500 m.
 PERIMETRO_ESPELHO_AGUA = D_S_ESTIMADO * 2 * np.sqrt(np.pi * AREA_ESPELHO_AGUA)
-
-# Girinos: em vez de uma fração da área do espelho d'água, considera-se uma
-# faixa litorânea estreita ao longo do perímetro (largura de referência de
-# 0,5 m), da qual apenas 10% é efetivamente ocupada pelos girinos
-# (distribuição não uniforme na margem): r_g = f_g * P * w_g ≈ 1.375 m².
-LARGURA_MARGEM_GIRINO = 0.5     # m — largura da faixa litorânea considerada
-FRACAO_OCUPACAO_GIRINO = 0.10   # fração da faixa efetivamente ocupada
+LARGURA_MARGEM_GIRINO = 0.5 #Largura da faixa da margem considerada
+FRACAO_OCUPACAO_GIRINO = 0.10 #Fração da margem efetivamente ocupada
 AREA_GIRINO = FRACAO_OCUPACAO_GIRINO * PERIMETRO_ESPELHO_AGUA * LARGURA_MARGEM_GIRINO
-
-LARGURA_APP = 30.0               # m — faixa de Área de Preservação Permanente
-AREA_APP = PERIMETRO_ESPELHO_AGUA * LARGURA_APP   # faixa de APP, habitat de sapos e escorpiões
+#Distribuição não uniforme na margem: r_g = f_g * P * w_g ≈ 1.375 m².
+LARGURA_APP = 30.0 #Faixa de Área de Preservação Permanente
+AREA_APP = PERIMETRO_ESPELHO_AGUA * LARGURA_APP   #Faixa terrestre de APP, para sapos e escorpiões
 AREA_HABITAT_VZ = {"A": AREA_ESPELHO_AGUA, "G": AREA_GIRINO, "S": AREA_APP, "E": AREA_APP}
 
 # --------------------------------------------------------------------------
