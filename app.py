@@ -78,21 +78,21 @@ LARGURA_APP = 30.0 #Faixa de Área de Preservação Permanente
 AREA_APP = PERIMETRO_ESPELHO_AGUA * LARGURA_APP   #Faixa terrestre de APP, para sapos e escorpiões
 AREA_HABITAT_VZ = {"A": AREA_ESPELHO_AGUA, "G": AREA_GIRINO, "S": AREA_APP, "E": AREA_APP}
 
-# --------------------------------------------------------------------------
-# 1c. VALORES PADRÃO PARA A PÁGINA "SIMULAÇÕES NUMÉRICAS"
-# --------------------------------------------------------------------------
-# Nesta página, o usuário informa, para cada espécie, a densidade inicial
-# (indivíduos/m², em blocos de destaque), a área r_x de habitat (também em
-# destaque) e a densidade de referência d_x (num expander separado). A
-# densidade inicial é convertida em fração adimensional dividindo por d_x
-# (A0/d_x); a capacidade suporte absoluta k_x = d_x * r_x (e alpha =
-# d_alpha * r_a, theta = d_theta * r_e) entra nos parâmetros adimensionais
-# (k e beta dependem das áreas) e converte a solução adimensional em número
-# absoluto de indivíduos (fração adimensional × k_x). Os valores padrão de
-# área abaixo reaproveitam os mesmos números da aplicação em Várzea das
-# Flores; os valores padrão de densidade inicial reproduzem as frações
-# relativas que eram usadas antigamente como padrão (0,30 / 0,30 / 0,30 /
-# 0,20) aplicadas sobre a densidade máxima de cada espécie.
+"""
+No app, o usuário informa, para cada espécie, a densidade inicial
+(indivíduos/m²), a área r_x de habitat e a densidade de referência d_x. A
+densidade inicial é convertida em fração adimensional dividindo por d_x
+(A0/d_x). A capacidade suporte absoluta k_x = d_x * r_x (e alpha =
+d_alpha * r_a, theta = d_theta * r_e) entra nos parâmetros adimensionais
+(k e beta dependem das áreas) e converte a solução adimensional em número
+absoluto de indivíduos (fração adimensional × k_x). Os valores padrão de
+área abaixo reaproveitam os mesmos números da aplicação em Várzea das
+Flores; os valores padrão de densidade inicial reproduzem as frações
+relativas que eram padrão aplicadas sobre a densidade máxima de cada espécie.
+Em PARAM_INFO, alguma chaves possuem unidades em valores absolutos e posteriormente
+será tratado como densidade, em outro dicionário.
+"""
+
 AREAS_PADRAO_SIM = {"A": AREA_ESPELHO_AGUA, "G": AREA_GIRINO, "S": AREA_APP, "E": AREA_APP}
 DENSIDADES_PADRAO_SIM = {"A": "k_a", "G": "k_g", "S": "k_s", "E": "k_e"}
 FRACOES_PADRAO_SIM = {"A": 0.30, "G": 0.30, "S": 0.30, "E": 0.20}
@@ -101,9 +101,6 @@ DENSIDADE_INICIAL_PADRAO = {
     for chave in ("A", "G", "S", "E")
 }
 
-# latex: símbolo usado nos rótulos (labels aceitam Markdown/LaTeX no Streamlit,
-# o que resolve o problema dos "underlines" virando subscrito de verdade,
-# e o texto fica no mesmo tamanho pequeno do rótulo do widget)
 PARAM_INFO = {
     "n_a":   {"latex": r"n_a",     "unit": "1/ano",
               "desc": "Taxa de nascimento de aguapés."},
@@ -137,10 +134,6 @@ PARAM_INFO = {
               "desc": r"Número mínimo de escorpiões no ambiente para que eles sejam foco predatório dos sapos ($\theta = d_\theta \cdot r_e$)."},
 }
 
-# Unidades das densidades de referência d_x (Tabela 2 do artigo). Os valores
-# guardados em DEFAULTS sob as chaves k_a, k_g, k_s, k_e, alpha e theta são,
-# na verdade, d_a, d_g, d_s, d_e, d_alpha e d_theta (por m²); as unidades em
-# PARAM_INFO para essas chaves são as dos valores ABSOLUTOS (nº de indivíduos).
 UNIT_DENSIDADE = {
     "k_a": "aguapés/m²", "k_g": "girinos/m²", "k_s": "sapos/m²",
     "k_e": "escorpiões/m²", "alpha": "aguapés/m²", "theta": "escorpiões/m²",
@@ -152,27 +145,26 @@ UNITS = {
     "S": "sapos/m²",
     "E": "escorpiões/m²",
 }
-# Usadas quando o resultado é expresso em número absoluto de indivíduos
-# (gráfico "dimensional" / população absoluta, nas duas páginas de
-# simulação), depois de multiplicar a fração adimensional pela capacidade
-# suporte absoluta k_x = d_x * r_x.
-UNITS_ABS = {
+
+UNITS_ABS = { 
     "A": "aguapés",
     "G": "girinos",
     "S": "sapos adultos",
     "E": "escorpiões",
 }
+
 NOMES = {
     "A": "Aguapés",
     "G": "Girinos",
     "S": "Sapos adultos",
     "E": "Escorpiões",
 }
+
 CORES = {"A": "#2e7d32", "G": "#6d4c41", "S": "#1565c0", "E": "#c62828"}
 
-EPS = 1e-14  # evita divisões por zero
+EPS = 1e-14  #Número somado aos denominadores para evitar divisões por zero
 
-_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹") #Tabela de associação de caracteres
 
 
 def formata_cientifica(valor, casas=3):
