@@ -169,51 +169,37 @@ _SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹") #T
 
 def formata_cientifica(valor, casas=3):
     """
-    Formata um número em notação científica no estilo "a×10^b" (com o
-    expoente em sobrescrito unicode), em vez do formato "aeb" do Python,
+    Formata um número em notação científica no estilo "a×10^b",
     para manter a notação usada no restante do texto exibido ao usuário.
     """
     if valor == 0:
         return "0"
-    sinal = "-" if valor < 0 else ""
-    valor = abs(valor)
-    expoente = int(np.floor(np.log10(valor)))
-    mantissa = valor / 10 ** expoente
-    mantissa_str = f"{mantissa:.{casas}f}"
-    if float(mantissa_str) >= 10:
+    sinal = "-" if valor < 0 else "" #Coloca sinal negativo
+    valor = abs(valor) #Valor absoluto
+    expoente = int(np.floor(np.log10(valor))) #Pega o logaritmo na base 10, arredonda e transforma em inteiro
+    mantissa = valor / 10 ** expoente 
+    mantissa_str = f"{mantissa:.{casas}f}" #Coloca com 3 casas decimais
+    if float(mantissa_str) >= 10: #Valor em ponto flutuante
         mantissa /= 10
         expoente += 1
         mantissa_str = f"{mantissa:.{casas}f}"
-    exp_str = str(expoente).translate(_SUPERSCRIPT)
+    exp_str = str(expoente).translate(_SUPERSCRIPT) #Converte para texto utilizando a tabela de caracteres
     return f"{sinal}{mantissa_str}×10{exp_str}"
 
-
-# alpha e theta são valores absolutos (nº de indivíduos): alpha = d_alpha * r_a
-# e theta = d_theta * r_e. O usuário informa as DENSIDADES d_alpha e d_theta.
 ROTULO_D_ALPHA = r"$d_\alpha$ (aguapés/m²)"
 ROTULO_D_THETA = r"$d_\theta$ (escorpiões/m²)"
 HELP_D_ALPHA = r"Densidade de referência associada a $\alpha$. O modelo usa $\alpha = d_\alpha \cdot r_a$ (número absoluto de aguapés)."
 HELP_D_THETA = r"Densidade de referência associada a $\theta$. O modelo usa $\theta = d_\theta \cdot r_e$ (número absoluto de escorpiões)."
 
-
-def rotulo(chave):
-    """Monta o rótulo (em LaTeX, tamanho de label) para um number_input."""
+def rotulo(chave): #Monta o rótulo em LaTeX.
     info = PARAM_INFO[chave]
     return f"${info['latex']}$ ({info['unit']})"
 
-# --------------------------------------------------------------------------
-# Modo de entrada da densidade/quantidade inicial: em densidade absoluta
-# (indivíduos/m²) ou em % da densidade máxima d_x definida pelo usuário.
-# Usado tanto na página "Simulações Numéricas" quanto na página
-# "Aplicação em Várzea das Flores".
-# --------------------------------------------------------------------------
-MODO_DENSIDADE = "Densidade (indivíduos/m²)"
-MODO_PERCENTUAL = "Porcentagem da densidade máxima ($d_x$)"
+MODO_DENSIDADE = "Densidade (indivíduos/m²)" #Entrada das condições iniciais em densidade
+MODO_PERCENTUAL = "Porcentagem da densidade máxima ($d_x$)" #Entrada das condições iniciais em fração da capacidade suporte
 
 CENARIOS_INICIAIS = {
     "Início do povoamento": {
-        # condições iniciais usadas nas simulações do artigo (Seção 4.2):
-        # 3,5% de d_a, 7,1% de d_g, 0,4% de d_s e 2% de d_e
         "A0": 0.035,
         "G0": 0.071,
         "S0": 0.004,
@@ -228,8 +214,6 @@ CENARIOS_INICIAIS = {
         ),
     },
     "Início da invasão de aguapés": {
-        # já na forma adimensional: valores diretamente em relação à
-        # capacidade suporte de cada espécie
         "A0": 0.035,
         "G0": 0.07,
         "S0": 0.004,
@@ -259,26 +243,18 @@ CENARIOS_INICIAIS = {
     },
 }
 
-
 def aplicar_cenario(nome):
-    """Callback: preenche a densidade (ou porcentagem) inicial de cada
-    espécie (A0, G0, S0, E0) no session_state a partir do cenário.
-
-    O cenário é definido em frações relativas (forma adimensional). Se a
-    página "Simulações Numéricas" estiver no modo MODO_PERCENTUAL, essas
-    frações já são exatamente a porcentagem desejada (basta multiplicar por
-    100). Se estiver no modo MODO_DENSIDADE, a fração é convertida em
-    densidade (indivíduos/m²) multiplicando pela densidade máxima d_x
-    atualmente definida pelo usuário (ou pelo padrão, se ele ainda não
-    tiver mexido nesse campo) — a área não entra nessa conversão."""
     cenario = CENARIOS_INICIAIS[nome]
     modo = st.session_state.get("modo_inicial", MODO_DENSIDADE)
+    #Lê o valor das condições iniciais inseridas ou padrão
     if modo == MODO_PERCENTUAL:
+      #Se colocou em porcentagem da densidade máxima, grava a fração*100
         st.session_state["pct_A0"] = cenario["A0"] * 100
         st.session_state["pct_G0"] = cenario["G0"] * 100
         st.session_state["pct_S0"] = cenario["S0"] * 100
         st.session_state["pct_E0"] = cenario["E0"] * 100
     else:
+      #Se colocou em densidade, multiplica pela densidade máxima d_x definida
         d_a = st.session_state.get("d_a", DEFAULTS["k_a"])
         d_g = st.session_state.get("d_g", DEFAULTS["k_g"])
         d_s = st.session_state.get("d_s", DEFAULTS["k_s"])
