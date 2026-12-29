@@ -264,28 +264,31 @@ def aplicar_cenario(nome):
         st.session_state["S0"] = cenario["S0"] * d_s
         st.session_state["E0"] = cenario["E0"] * d_e
 
-# --------------------------------------------------------------------------
 # 2. SISTEMA ADIMENSIONAL
-# --------------------------------------------------------------------------
+
+"""
+Todas as equações do sistema foram baseadas no modelo de Verhulst.
+A adimensionalização passa a observar o sistema original como fração do máximo.
+Com isso, podemos trazer valores possivelmente em escalas muito diferentes para uma mesma
+base comparativa, simplificando o cálculo numérico e a visualização.
+Todas as equações foram baseadas no modelo de Verhulst. Os parâmetros estão descritos acima
+no código (PARAM_INFO). Para retratar melhor as populações interpretadas, a capacidade suporte
+dos girinos depende da dispersão dos aguapés e a mortalidade dos escorpiões depende da saturação
+dos sapos adultos.
+"""
+
 def sistema_adimensional(t, y, p):
     A, G, S, E = y
-
-    dA = A * (1 - A) - p["mu_a"] * A
-
+    dA = A * (1 - A) - p["mu_a"] * A 
     dG = p["n_g"] * p["k"] * S * (1 - G * (1 + (A ** 2) / (p["alpha"] ** 2 + EPS))) - p["delta"] * G
-
     dS = (p["delta"] / (p["k"] + EPS)) * G * (1 - S) - p["mu_s"] * S
-
     dE = E * (
         p["n_e"] * (1 - E)
         - p["beta"] * S * (E ** 2 / (p["theta"] ** 2 + E ** 2 + EPS))
     )
-
     return [dA, dG, dS, dE]
 
-
-def adimensionaliza_parametros(dim):
-    """Converte parâmetros dimensionais (Tabela 2) para adimensionais (Tabela 3)."""
+def adimensionaliza_parametros(dim): #Converte parâmetros dimensionais para adimensionais.
     n_a = dim["n_a"]
     return {
         "n_g": dim["n_g"] / n_a,
@@ -299,10 +302,8 @@ def adimensionaliza_parametros(dim):
         "theta": dim["theta"] / dim["k_e"],
     }
 
-
-# --------------------------------------------------------------------------
 # 3. ANÁLISE DE TENDÊNCIA / ESTABILIZAÇÃO
-# --------------------------------------------------------------------------
+
 def analisa_populacao(t, y, tol=0.02):
     """
     Retorna: tendência (str), valor final, tempo de estabilização (ou None),
