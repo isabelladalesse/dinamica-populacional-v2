@@ -302,76 +302,61 @@ def adimensionaliza_parametros(dim): #Converte parâmetros dimensionais para adi
         "theta": dim["theta"] / dim["k_e"],
     }
 
-# 3. ANÁLISE DE TENDÊNCIA / ESTABILIZAÇÃO
+# 3. ANÁLISE DE ESTABILIZAÇÃO
 
 def analisa_populacao(t, y, tol=0.02):
-    """
-    Retorna: tendência (str), valor final, tempo de estabilização (ou None),
-    índice de estabilização (ou None) e variação percentual.
-    """
-    y0, yf = y[0], y[-1]
+    y0, yf = y[0], y[-1] #Define o valor inicial (y0) e o valor final (yf) do array y.
     faixa = tol * max(abs(yf), 1e-12)
-
-    # menor índice a partir do qual y permanece dentro da faixa até o fim
+    #Transforma yf em numero absoluto e calcula o máximo entre ele um numero muito pequeno, para garantir que yf seja um número válido (positivo).
+    #A partir daí, calcula faixa: distância de tolerância ao redor de yf para considerar próximo da estabilidade.
     idx_estavel = None
-    for i in range(len(t)):
-        if np.all(np.abs(y[i:] - yf) <= faixa):
-            idx_estavel = i
+    for i in range(len(t)): #Para cada posição no tempo i...
+        if np.all(np.abs(y[i:] - yf) <= faixa): #Se, a partir de i, as próximas posições são tais que y[i] pertence a [yf-faixa,yf+faixa]...
+            idx_estavel = i #Define aquela posição como o ponto de início da estabilidade
             break
     t_estavel = t[idx_estavel] if idx_estavel is not None else None
-
-    if abs(y0) < 1e-12:
-        var_pct = np.inf if abs(yf) > 1e-12 else 0.0
-    else:
-        var_pct = 100.0 * (yf - y0) / abs(y0)
-
-    if abs(yf - y0) <= tol * max(abs(y0), abs(yf), 1e-12):
+    #Se achou uma posição válida na array do tempo: define o tempo de início da estabilidade; senão, o tempo nulo.
+    if abs(y0) < 1e-12: #Se o valor inicial é (praticamente) 0
+        var_pct = np.inf if abs(yf) > 1e-12 else 0.0 #Define var_pct como infinito se valor final maior do que 0, ou 0 se é praticamente 0.
+    else: #Se o valor inicial não é (praticamente) 0
+        var_pct = 100.0 * (yf - y0) / abs(y0) #Define var_pct como a porcentagem de variação do inicio ao final da simulação
+    if abs(yf - y0) <= tol * max(abs(y0), abs(yf), 1e-12): #Verifica se a diferença entre yf e yi é muito pequena (menor que 2% do maior dos dois)
         tendencia = "praticamente não se alterou"
-    elif yf > y0:
+    elif yf > y0: 
         tendencia = "aumentou"
     else:
         tendencia = "diminuiu"
-
     return tendencia, yf, t_estavel, idx_estavel, var_pct
-
 
 def gera_texto(resultados, t_max_anos, texto_convergencia=None, unidades=None):
     """
-    unidades: dict opcional {"A":..., "G":..., "S":..., "E":...} com o texto
-    de unidade exibido após cada valor. Se None, usa UNITS (densidade por
-    m²). As duas páginas de simulação passam UNITS_ABS, pois os valores são
-    expressos em número absoluto de indivíduos.
+    unidades: dict opcional {"A":..., "G":..., "S":..., "E":...} com o texto de unidade
+    exibido após cada valor. Se None, usa UNITS (densidade por m²). As duas páginas
+    de simulação passam UNITS_ABS, pois os valores são expressos em número absoluto de indivíduos.
     """
     if unidades is None:
         unidades = UNITS
-
     linhas = []
-
     if texto_convergencia:
         linhas.append(texto_convergencia)
         linhas.append("")  # linha em branco antes da lista por espécie
-
     for chave in ["A", "G", "S", "E"]:
         nome = NOMES[chave]
         unidade = unidades[chave]
         tendencia, yf, t_estavel, _idx, var_pct = resultados[chave]
-
         sufixo = f" {unidade}" if unidade else ""
         if yf < 1e-9:
             desc_final = f"praticamente se extinguiu (valor final ≈ {formata_cientifica(yf)}{sufixo})"
         else:
             desc_final = f"se estabilizou em aproximadamente **{yf:.4g}{sufixo}**"
-
         if t_estavel is not None:
             desc_tempo = f", atingindo esse patamar por volta de **{t_estavel:.2f} ano(s)**"
         else:
             desc_tempo = f" (não atingiu estabilidade clara dentro do período simulado de {t_max_anos:.1f} ano(s))"
-
         if np.isfinite(var_pct):
             desc_var = f" — variação de aproximadamente {var_pct:+.1f}% em relação ao valor inicial"
         else:
             desc_var = ""
-
         linhas.append(
             f"- **{nome} ({chave})**: a população **{tendencia}** ao longo do tempo e {desc_final}{desc_tempo}{desc_var}."
         )
