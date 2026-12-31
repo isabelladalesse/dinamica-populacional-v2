@@ -329,22 +329,19 @@ def analisa_populacao(t, y, tol=0.02):
     return tendencia, yf, t_estavel, idx_estavel, var_pct
 
 def gera_texto(resultados, t_max_anos, texto_convergencia=None, unidades=None):
-    """
-    unidades: dict opcional {"A":..., "G":..., "S":..., "E":...} com o texto de unidade
-    exibido após cada valor. Se None, usa UNITS (densidade por m²). As duas páginas
-    de simulação passam UNITS_ABS, pois os valores são expressos em número absoluto de indivíduos.
-    """
     if unidades is None:
         unidades = UNITS
+    #Se ninguém informou as unidades, usa UNITS (densidade por m²).
     linhas = []
     if texto_convergencia:
         linhas.append(texto_convergencia)
-        linhas.append("")  # linha em branco antes da lista por espécie
+        linhas.append("")
+    #Se já existir um texto introdutório, ele é adicionado
     for chave in ["A", "G", "S", "E"]:
         nome = NOMES[chave]
         unidade = unidades[chave]
-        tendencia, yf, t_estavel, _idx, var_pct = resultados[chave]
-        sufixo = f" {unidade}" if unidade else ""
+        tendencia, yf, t_estavel, _idx, var_pct = resultados[chave] #Agrupa os resultados
+        sufixo = f" {unidade}" if unidade else "" 
         if yf < 1e-9:
             desc_final = f"praticamente se extinguiu (valor final ≈ {formata_cientifica(yf)}{sufixo})"
         else:
@@ -362,12 +359,7 @@ def gera_texto(resultados, t_max_anos, texto_convergencia=None, unidades=None):
         )
     return "\n".join(linhas)
 
-
-# --------------------------------------------------------------------------
-# 3b. PONTOS DE EQUILÍBRIO, JACOBIANO E ANÁLISE DE ESTABILIDADE
-# --------------------------------------------------------------------------
 NOMES_VAR = ("A", "G", "S", "E")
-
 
 def resolve_E_positivo(S, p):
     """
@@ -381,7 +373,6 @@ def resolve_E_positivo(S, p):
     raizes = np.roots(coefs)
     reais_pos = sorted(r.real for r in raizes if abs(r.imag) < 1e-7 and r.real > 1e-9)
     return reais_pos
-
 
 def calcula_equilibrios(p):
     """
