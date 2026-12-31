@@ -441,110 +441,94 @@ def calcula_equilibrios(p):
     return pontos
 
 def jacobiano(A, G, S, E, p):
-    """Jacobiano do sistema adimensional, avaliado em (A,G,S,E)."""
+    #Jacobiano do sistema adimensional, avaliado em (A,G,S,E).
     n_g, n_e, k = p["n_g"], p["n_e"], p["k"]
     mu_a, mu_s, delta = p["mu_a"], p["mu_s"], p["delta"]
     alpha, beta, theta = p["alpha"], p["beta"], p["theta"]
     a2 = alpha ** 2 + EPS
     den_E = E ** 2 + theta ** 2 + EPS
-
-    J = np.zeros((4, 4))
+    J = np.zeros((4, 4)) #Define a matriz, a preenchendo com zeros
     J[0, 0] = -2 * A - mu_a + 1
-
     J[1, 0] = -2 * A * G * S * k * n_g / a2
     J[1, 1] = S * k * n_g * (-(A ** 2) / a2 - 1) - delta
     J[1, 2] = k * n_g * (-G * (A ** 2 / a2 + 1) + 1)
-
     J[2, 1] = (delta / (k + EPS)) * (1 - S)
     J[2, 2] = -(G * delta) / (k + EPS) - mu_s
-
     J[3, 2] = -(E ** 3) * beta / den_E
     J[3, 3] = (2 * E ** 4 * S * beta) / (den_E ** 2) - (3 * E ** 2 * S * beta) / den_E + n_e * (1 - 2 * E)
-
     return J
-
 
 def classifica_estabilidade(autovalores, tol=1e-8, tol_imag=1e-8):
     """Classifica o ponto de equilíbrio pelos autovalores da Jacobiana.
-
-    - todas as partes reais < 0: estável — "nó" (autovalores reais) ou
-      "foco" (há autovalores complexos: trajetórias em espiral);
-    - todas as partes reais > 0: instável — "nó" ou "foco", idem;
+    - todas as partes reais < 0: estável, "nó" (autovalores reais) ou "foco" (há autovalores complexos: trajetórias em espiral);
+    - todas as partes reais > 0: instável — "nó" ou "foco";
     - sinais mistos: instável, ponto de sela;
     - alguma parte real ≈ 0: caso degenerado.
     """
     partes_reais = np.real(autovalores)
-    if np.any(np.abs(partes_reais) < tol):
+    if np.any(np.abs(partes_reais) < tol): #Se qualquer valor absoluto das partes reais for praticamnete 0
         return "Caso degenerado (autovalor com parte real ≈ 0)"
-    tem_complexos = bool(np.any(np.abs(np.imag(autovalores)) > tol_imag))
-    tipo = "foco" if tem_complexos else "nó"
-    if np.all(partes_reais < 0):
+    tem_complexos = bool(np.any(np.abs(np.imag(autovalores)) > tol_imag)) #Se qualquer valor absoluto da parte imaginária for >0
+    tipo = "foco" if tem_complexos else "nó" 
+    if np.all(partes_reais < 0): #Se todas as partes reais forem negativas
         return f"Estável ({tipo})"
-    if np.all(partes_reais > 0):
+    if np.all(partes_reais > 0): #Se todas as partes reais forem positivas
         return f"Instável ({tipo})"
-    return "Instável (ponto de sela)"
-
+    return "Instável (ponto de sela)" #Há partes reais negativas e positivas
 
 def descreve_direcao(vetor, tol=0.05):
-    """Descreve, em texto padrão, a direção de um autovetor real em termos de A, G, S, E."""
-    norm = np.max(np.abs(vetor))
-    if norm < 1e-12:
+    #Descreve a direção de um autovetor real em termos de A, G, S, E
+    norm = np.max(np.abs(vetor)) #Atribui a norm o maior valor dentre os valores absolutos em vetor
+    if norm < 1e-12: #Se norm é praticamente 0
         return "direção nula"
-    v = vetor / norm
+    v = vetor / norm 
     partes = []
-    for nome, comp in zip(NOMES_VAR, v):
-        if abs(comp) < tol:
+    for nome, comp in zip(NOMES_VAR, v): #Forma pares (nome, valor). Como NOMES_VAR = ("A", "G", "S", "E"), os pares são ("A", v[0]), ("G", v[1]), etc
+        if abs(comp) < tol: #Ignora componentes menores do que 0,05
             continue
+        #Para componentes maiores do que 0,05, avalia sinal e escreve:
         sinal = "aumento" if comp > 0 else "diminuição"
         partes.append(f"{sinal} de {nome}")
     if not partes:
         return "variação desprezível em todas as componentes"
     return ", ".join(partes)
 
-
 def formata_autovetor(vetor):
-    """Formata um autovetor (normalizado pela maior componente em módulo) como (vA, vG, vS, vE)."""
-    norm = np.max(np.abs(vetor))
+    #Formata um autovetor (normalizado pela maior componente em módulo) como (vA, vG, vS, vE)
+    norm = np.max(np.abs(vetor)) #Atribui a norm o maior valor dentre os valores absolutos em vetor
     if norm < 1e-12:
         v = vetor
     else:
         v = vetor / norm
     return "(" + ", ".join(f"{comp:.3g}" for comp in v) + ")"
 
-
 def analisa_estabilidade_ponto(coords, p):
     """
-    Para um ponto de equilíbrio (coords em variáveis adimensionais), calcula
-    o jacobiano, os autovalores/autovetores e monta o texto padrão descrevendo
-    as direções que APROXIMAM do ponto (autovalores com parte real negativa),
-    identificando cada uma pelo nome lambda_i correspondente.
-    Retorna: classificacao (str), texto_direcoes (str).
+    Para um ponto de equilíbrio, calcula o jacobiano, os autovalores/autovetores e monta o texto padrão descrevendo
+    as direções que APROXIMAM do ponto (autovalores com parte real <0), identificando cada uma.
     """
     A, G, S, E = coords
     J = jacobiano(A, G, S, E, p)
-    autovalores, autovetores = np.linalg.eig(J)
+    autovalores, autovetores = np.linalg.eig(J) #Monta os autovalores e autovetores em uma matriz
     classificacao = classifica_estabilidade(autovalores)
-
     linhas = []
-    usados = set()
-    for i, lam in enumerate(autovalores):
+    usados = set() #Conjunto sem repetições
+    for i, lam in enumerate(autovalores): #Percorre os autovalores e suas posições
         if i in usados:
-            continue
+            continue 
         if lam.real >= -1e-8:
-            continue  # só reporta direções que aproximam (parte real < 0)
-
-        if abs(lam.imag) < 1e-8:
-            # autovalor real -> direção reta de aproximação
-            v = np.real(autovetores[:, i])
+            continue  #Desconsidera autovalores proximos ou menores que 0
+          
+        if abs(lam.imag) < 1e-8: #Se o valor absoluto da parte imaginária for zero ou praticamente zero (é um autovalor real)
+            v = np.real(autovetores[:, i]) #Atribui a v a parte real de cada componente do autovetor da coluna i da matriz
             direcao = descreve_direcao(v)
             linhas.append(
                 f"- Devido ao autovalor $\\lambda_{i+1}$, a trajetória se aproxima "
                 f"desse ponto na direção **{direcao}**, correspondente ao autovetor "
                 f"$v_{i+1} = {formata_autovetor(v)}$."
             )
-        else:
-            # par complexo conjugado -> aproximação em espiral no plano gerado
-            # pela parte real e pela parte imaginária do autovetor
+        else: #Se for um autovalor complexo
+            #Autovalores complexos de uma matriz real vêm em pares, (a + bi) e (a - bi). Procura o conjugado:
             j_conj = next((k for k, lam2 in enumerate(autovalores)
                             if k != i and k not in usados and abs(lam2 - np.conj(lam)) < 1e-6), None)
             if j_conj is not None:
@@ -552,69 +536,54 @@ def analisa_estabilidade_ponto(coords, p):
                 lam_label = f"$\\lambda_{i+1}$ e $\\lambda_{j_conj+1}$ (par conjugado)"
             else:
                 lam_label = f"$\\lambda_{i+1}$"
-            v = autovetores[:, i]
-            direcao_re = descreve_direcao(np.real(v))
-            direcao_im = descreve_direcao(np.imag(v))
+            v = autovetores[:, i] # Atribui a v o autovetor (complexo) da coluna i da matriz
+            direcao_re = descreve_direcao(np.real(v)) #Descreve o vetor das partes reais
+            direcao_im = descreve_direcao(np.imag(v)) #Descreve o vetor das partes imaginárias
             linhas.append(
                 f"- Devido aos autovalores {lam_label}, a trajetória se aproxima "
                 f"desse ponto em espiral, na direção **{direcao_re}** combinada com "
                 f"**{direcao_im}**, correspondente ao autovetor "
                 f"$v_{i+1} = {formata_autovetor(np.real(v))} + i\\,{formata_autovetor(np.imag(v))}$."
             )
-        usados.add(i)
-
+        usados.add(i) #Marca o índice i como já analisado
     if linhas:
         texto_direcoes = "\n".join(linhas)
     else:
         texto_direcoes = ("Nenhuma direção de aproximação (todos os autovalores têm "
                            "parte real ≥ 0 — o ponto não atrai trajetórias vizinhas).")
-
     return classificacao, texto_direcoes
 
 
 def relatorio_estabilidade(dim, p, fatores=None):
     """
-    Monta o relatório completo (texto Markdown) da verificação de estabilidade
-    dos pontos de equilíbrio P0..P7, para os parâmetros atuais.
-
-    fatores: tupla (f_A, f_G, f_S, f_E) pela qual as coordenadas adimensionais
-    dos pontos são multiplicadas antes de serem exibidas. Se None, usa as
-    capacidades suporte absolutas dim["k_a"], ..., dim["k_e"] (k_x = d_x * r_x),
-    de modo que as coordenadas saem em número de indivíduos — como nas duas
-    páginas de simulação (a de Várzea passa explicitamente esses mesmos
-    valores). Para ver as coordenadas na forma adimensional, use
-    fatores=(1, 1, 1, 1).
+    Monta o relatório da verificação de estabilidade dos pontos de equilíbrio, para os parâmetros atuais.
+    fatores=(f_A, f_G, f_S, f_E) são os fatores pela qual as coordenadas adimensionais dos pontos são multiplicadas
+    antes de serem exibidas. Se None, usa as capacidades suporte absolutas dim["k_a"], ..., dim["k_e"]
+    (k_x = d_x * r_x). Para ver as coordenadas na forma adimensional, use fatores=(1, 1, 1, 1).
     """
     if fatores is None:
         fatores = (dim["k_a"], dim["k_g"], dim["k_s"], dim["k_e"])
-
     pontos = calcula_equilibrios(p)
     blocos = []
     for pt in pontos:
         nome, existe, coords = pt["nome"], pt["existe"], pt["coords"]
-
         if not existe:
             blocos.append(
                 f"### {nome}\n"
                 f"**Condição de existência:** não satisfeita."
             )
             continue
-
         classificacao, texto_direcoes = analisa_estabilidade_ponto(coords, p)
-
         coords_dim = tuple(c * f for c, f in zip(coords, fatores))
         coords_txt = ", ".join(f"{v:.4g}" for v in coords_dim)
-        nome_idx = nome[1:]  # número após o "P"
-
+        nome_idx = nome[1:]
         blocos.append(
             f"### {nome} — {classificacao}\n"
             f"**Condição de existência:** satisfeita  \n"
             f"**Coordenadas:** $P_{{{nome_idx}}} = ({coords_txt})$  \n\n"
             f"**Direções que aproximam deste ponto:**\n{texto_direcoes}"
         )
-
     return "\n\n".join(blocos)
-
 
 def identifica_convergencia(dim, p, dados, tol_proximo=0.02, tol_aproximando=0.20, fatores=None):
     """
