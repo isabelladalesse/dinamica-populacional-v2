@@ -363,12 +363,11 @@ NOMES_VAR = ("A", "G", "S", "E")
 
 def resolve_E_positivo(S, p):
     """
-    Resolve, para um dado S, as raízes reais e positivas de
-        n_e(1-E)(theta^2+E^2) - beta*S*E^2 = 0
-    (nulclina não trivial de E). Retorna lista ordenada de raízes.
+    Resolve, para um dado S, as raízes reais e positivas de n_e(1-E)(theta^2+E^2) - beta*S*E^2 = 0.
+    Esse cálculo é necessário na busca dos pontos de equilíbrio. Para a equação dos aguapés ser nula,
+    ou temos essa expressão, ou E=0.
     """
     n_e, beta, theta = p["n_e"], p["beta"], p["theta"]
-    # n_e*E^3 - (n_e - beta*S)*E^2 + n_e*theta^2*E - n_e*theta^2 = 0
     coefs = [n_e, -(n_e - beta * S), n_e * theta ** 2, -n_e * theta ** 2]
     raizes = np.roots(coefs)
     reais_pos = sorted(r.real for r in raizes if abs(r.imag) < 1e-7 and r.real > 1e-9)
@@ -376,23 +375,18 @@ def resolve_E_positivo(S, p):
 
 def calcula_equilibrios(p):
     """
-    Calcula os pontos de equilíbrio P0..P7 do sistema adimensional,
-    conforme a análise analítica do modelo. Retorna uma lista de dicts
-    com nome, condição de existência (texto), se existe (bool) e coords
-    (tupla (A,G,S,E) em variáveis adimensionais, ou None se não existe).
+    Calcula os pontos de equilíbrio P0..P7 do sistema adimensional, conforme a
+    análise analítica do modelo. Retorna uma lista com nome, condição de existência,
+    se existe e coordenadas em variáveis adimensionais, ou None se não existe.
     """
     n_g, n_e, k = p["n_g"], p["n_e"], p["k"]
     mu_a, mu_s, delta = p["mu_a"], p["mu_s"], p["delta"]
     alpha, beta, theta = p["alpha"], p["beta"], p["theta"]
-
     pontos = []
-
     pontos.append(dict(nome="P0", condicao="sempre existe", existe=True,
                         coords=(0.0, 0.0, 0.0, 0.0)))
-
     pontos.append(dict(nome="P1", condicao="sempre existe", existe=True,
                         coords=(0.0, 0.0, 0.0, 1.0)))
-
     cond_ng = n_g > mu_s
     if cond_ng:
         G2 = k * (n_g - mu_s) / (delta + k * n_g + EPS)
@@ -408,7 +402,6 @@ def calcula_equilibrios(p):
     pontos.append(dict(nome="P3", condicao="n_g > mu_s (com raiz E₁ > 0 da nulclina de E)",
                         existe=existe_p3,
                         coords=(0.0, G2, S2, E1) if existe_p3 else None))
-
     cond_mua = mu_a <= 1
     A4 = 1 - mu_a
     pontos.append(dict(nome="P4", condicao="mu_a ≤ 1", existe=cond_mua,
@@ -416,7 +409,6 @@ def calcula_equilibrios(p):
 
     pontos.append(dict(nome="P5", condicao="mu_a ≤ 1", existe=cond_mua,
                         coords=(A4, 0.0, 0.0, 1.0) if cond_mua else None))
-
     cond_p6 = cond_ng and cond_mua
     if cond_p6:
         den_G = alpha ** 2 * delta + k * n_g * (alpha ** 2 + A4 ** 2) + EPS
@@ -427,14 +419,12 @@ def calcula_equilibrios(p):
         G6 = S6 = None
     pontos.append(dict(nome="P6", condicao="n_g > mu_s e mu_a ≤ 1", existe=cond_p6,
                         coords=(A4, G6, S6, 0.0) if cond_p6 else None))
-
     E2_raizes = resolve_E_positivo(S6, p) if cond_p6 else []
     E2 = E2_raizes[0] if E2_raizes else None
     existe_p7 = cond_p6 and E2 is not None
     pontos.append(dict(nome="P7", condicao="n_g > mu_s e mu_a ≤ 1 (com raiz E₂ > 0 da nulclina de E)",
                         existe=existe_p7,
                         coords=(A4, G6, S6, E2) if existe_p7 else None))
-
     return pontos
 
 
